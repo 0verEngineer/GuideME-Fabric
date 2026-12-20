@@ -188,6 +188,73 @@ tasks.matching { it.name == 'runFabricServerSmoke' }.configureEach {
     }
 }
 
+// Release CI: the released jar (not the dev classes) with Fabric API on a production Fabric server (Fabric's server
+// launcher, as in a real installation), which starts and stops again
+configurations {
+    productionSmokeMods {
+        transitive = false
+    }
+}
+dependencies {
+    productionSmokeMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+tasks.register('runFabricProductionServerSmoke', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    group = 'verification'
+    description = 'Starts and stops a production Fabric server with the released jar and Fabric API'
+    def smokeDir = file('run/production-server-smoke')
+    mods.setFrom(tasks.named('remapJar'), configurations.productionSmokeMods)
+    runDir = smokeDir
+    def previousIn = System.in
+    doFirst {
+        project.delete(smokeDir)
+        smokeDir.mkdirs()
+        new File(smokeDir, 'eula.txt').text = 'eula=true\n'
+        new File(smokeDir, 'server.properties').text = 'online-mode=false\nserver-port=0\nlevel-type=minecraft\\:flat\n'
+        // The server reads its console from the build's standard input: "stop" once the log says it has started (a
+        // command sent earlier fails, since the console's command source is created before the levels exist)
+        def log = new File(smokeDir, 'logs/latest.log')
+        def stop = 'stop\n'.bytes
+        previousIn = System.in
+        System.setIn(new InputStream() {
+            int pos = -1
+
+            @Override
+            int read() {
+                if (pos < 0) {
+                    def deadline = System.currentTimeMillis() + 600_000
+                    while (!(log.isFile() && log.getText('UTF-8') =~ /Done \([0-9.,]+s\)!/)
+                            && System.currentTimeMillis() < deadline) {
+                        Thread.sleep(500)
+                    }
+                    pos = 0
+                }
+                return pos < stop.length ? stop[pos++] : -1
+            }
+        })
+    }
+    // the server exits normally when it fails to start: the log tells
+    doLast {
+        System.setIn(previousIn)
+        def log = new File(smokeDir, 'logs/latest.log')
+        def text = log.isFile() ? log.getText('UTF-8') : ''
+        if (!(text =~ /Done \([0-9.,]+s\)!/) || !text.contains('Stopping server')) {
+            throw new GradleException("Production server smoke: the server did not start and stop cleanly, see ${log}")
+        }
+        logger.lifecycle('Production server smoke: the server started with the released jar and stopped')
+    }
+}
+
+// The jars of this fork's releases name the fork for issues and sources (upstream's fabric.mod.json names upstream)
+def forkRepository = 'https://github.com/0verEngineer/GuideME'
+tasks.named('processResources', ProcessResources) {
+    filesMatching('fabric.mod.json') {
+        filter { String line ->
+            line.replace('"https://github.com/AppliedEnergistics/GuideME/issues"', "\"${forkRepository}/issues\"")
+                    .replace('"https://github.com/AppliedEnergistics/GuideME"', "\"${forkRepository}\"")
+        }
+    }
+}
+
 tasks.named('compileJava') { dependsOn 'applyNeoForgePatches' }
 tasks.named('compileTestJava') { dependsOn 'applyNeoForgePatches' }
 tasks.named('processResources') { dependsOn 'checkNeoForgeOnly' }
