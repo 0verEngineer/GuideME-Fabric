@@ -13,7 +13,8 @@ apply from: 'neoforge-only.gradle'
 evaluationDependsOn ':markdown'
 
 group = 'org.appliedenergistics'
-version = rootProject.version
+// Release builds of this fork set the version (<upstream version>+fabric.<n>, .github/workflows/fabric-release.yml)
+version = project.findProperty('fabricVersion') ?: rootProject.version
 base {
     archivesName = 'guideme-fabric'
 }
@@ -165,6 +166,14 @@ loom {
             runDir = 'run'
             programArgs '--username', 'GuideMEDev', '--quickPlaySingleplayer', 'GametestWorld'
         }
+        // Release CI: a dedicated server with GuideME and the test mod starts and stops again (Fabric API's gametest
+        // mode, which stops the server once vanilla's required test ran)
+        fabricServerSmoke {
+            server()
+            runDir = 'run/server-smoke'
+            property 'fabric-api.gametest', 'true'
+            property 'fabric-api.gametest.report-file', file('build/server-smoke/report.xml').absolutePath
+        }
         fabricGuide {
             client()
             runDir = 'run'
@@ -175,6 +184,22 @@ loom {
 // Loom's default runs would answer the root's runClient / runServer (NeoForge) as well
 loom.runs.matching { it.name in ['client', 'server'] }.configureEach { ideConfigGenerated false }
 tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach { enabled = false }
+// The server smoke starts with a fresh world; the gametest server exits normally when it fails to start: the log tells
+tasks.matching { it.name == 'runFabricServerSmoke' }.configureEach {
+    def smokeDir = file('run/server-smoke')
+    doFirst {
+        project.delete(smokeDir)
+        smokeDir.mkdirs()
+    }
+    doLast {
+        def log = new File(smokeDir, 'logs/latest.log')
+        def text = log.isFile() ? log.getText('UTF-8') : ''
+        if (!(text =~ /All \d+ required tests passed/) || !text.contains('Stopping server')) {
+            throw new GradleException("Server smoke: the server did not start and stop cleanly, see ${log}")
+        }
+        logger.lifecycle('Server smoke: the server started with GuideME and stopped')
+    }
+}
 
 tasks.named('compileJava') { dependsOn 'applyNeoForgePatches' }
 tasks.named('compileTestJava') { dependsOn 'applyNeoForgePatches' }
