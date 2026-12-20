@@ -13,7 +13,8 @@ apply from: 'neoforge-only.gradle'
 evaluationDependsOn ':markdown'
 
 group = 'org.appliedenergistics'
-version = rootProject.version
+// Release builds of this fork set the version (<upstream version>+fabric.<n>, .github/workflows/fabric-release.yml)
+version = project.findProperty('fabricVersion') ?: rootProject.version
 base {
     archivesName = 'guideme-fabric'
 }
@@ -151,6 +152,13 @@ loom {
             client()
             runDir = 'run'
             programArgs '--username', 'GuideMEDev', '--quickPlaySingleplayer', 'GametestWorld'
+        }
+        // Release CI: a dedicated server with GuideME starts and stops again (Fabric API's gametest mode, no tests)
+        fabricServerSmoke {
+            server()
+            runDir = 'run/server-smoke'
+            property 'fabric-api.gametest', 'true'
+            property 'fabric-api.gametest.report-file', file('build/server-smoke/report.xml').absolutePath
         }
         fabricGuide {
             client()
