@@ -59,9 +59,25 @@ jobs:
       - name: Determine the version
         id: version
         run: |
-          # upstream's version of this commit (without its build metadata) and its last upstream release
-          UPSTREAM="$(env -u GITHUB_OUTPUT -u GITHUB_ENV ./gradlew -q :printProjectVersion | sed -n 's/^Project version: //p')"
+          # upstream's version calculation needs a branch, a tag build has a detached HEAD
+          if ! git symbolic-ref -q HEAD > /dev/null; then
+            git checkout -q -b fabric-release-build
+          fi
+          # upstream's version of this commit (without its build metadata) and its last upstream release; retried,
+          # since resolving the build plugins from maven.fabricmc.net sometimes fails on the runners
+          UPSTREAM=""
+          for attempt in 1 2 3; do
+            UPSTREAM="$(env -u GITHUB_OUTPUT -u GITHUB_ENV ./gradlew -q :printProjectVersion | sed -n 's/^Project version: //p')"
+            if [ -n "$UPSTREAM" ]; then
+              break
+            fi
+            sleep 30
+          done
           UPSTREAM="${UPSTREAM%%+*}"
+          if [ -z "$UPSTREAM" ] || [ "$UPSTREAM" = "0.0.0-SNAPSHOT" ]; then
+            echo "::error::Could not compute upstream's version of this commit (got '${UPSTREAM}')"
+            exit 1
+          fi
           LAST_RELEASE="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)"
           LAST_RELEASE="${LAST_RELEASE#v}"
           MINECRAFT="$(sed -n 's/^fabric_minecraft_version=//p' fabric/gradle.properties)"
