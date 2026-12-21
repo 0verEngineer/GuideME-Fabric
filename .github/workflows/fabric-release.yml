@@ -23,6 +23,8 @@ permissions:
 env:
   # the Fabric build (fabric/) is only part of the Gradle build with this property (settings.gradle)
   ORG_GRADLE_PROJECT_enableFabric: 'true'
+  # remapping the 1.21.x jar needs more than the Gradle daemon's default heap of 512 MiB
+  GRADLE_HEAP: '-Dorg.gradle.jvmargs=-Xmx4g'
 
 concurrency:
   group: fabric-release-${{ github.ref }}
@@ -91,13 +93,13 @@ jobs:
           echo "Fabric version: $VERSION (Minecraft $MINECRAFT)"
 
       - name: Build the Fabric jar (unit tests, jar checks)
-        run: ./gradlew :fabric:build "-PfabricVersion=${{ steps.version.outputs.version }}"
+        run: ./gradlew $GRADLE_HEAP :fabric:build "-PfabricVersion=${{ steps.version.outputs.version }}"
 
       - name: Server boot smoke (GuideME on a dedicated server, Fabric API gametest mode)
-        run: timeout 900 ./gradlew :fabric:runFabricServerSmoke "-PfabricVersion=${{ steps.version.outputs.version }}"
+        run: timeout 900 ./gradlew $GRADLE_HEAP :fabric:runFabricServerSmoke "-PfabricVersion=${{ steps.version.outputs.version }}"
 
       - name: Production server smoke (the released jar with Fabric API on Fabric's server launcher)
-        run: timeout 900 ./gradlew :fabric:runFabricProductionServerSmoke "-PfabricVersion=${{ steps.version.outputs.version }}"
+        run: timeout 900 ./gradlew $GRADLE_HEAP :fabric:runFabricProductionServerSmoke "-PfabricVersion=${{ steps.version.outputs.version }}"
 
       - name: Jar and checksum
         id: jar
