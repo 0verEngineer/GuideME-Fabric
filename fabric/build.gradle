@@ -258,6 +258,35 @@ tasks.named('processResources', ProcessResources) {
     }
 }
 
+// The released jar carries the license texts and the notices the licenses ask for: the GPL v3 (the LGPL v3 of LICENSE.md
+// supplements it), the MIT license of the Markdown library and the notice that this is a modified version of GuideME
+shadowJar {
+    from(new File(repoRoot, 'COPYING'))
+    from(new File(repoRoot, 'MODIFICATIONS.md'))
+    from(new File(repoRoot, 'markdown/LICENSE')) {
+        rename { 'LICENSE-markdown' }
+    }
+}
+tasks.register('verifyForkJar') {
+    group = 'verification'
+    description = 'Checks the license files of the released jar'
+    // the released jar: remapJar on the branches that remap (1.21.x), shadowJar on the others
+    def releasedJar = tasks.names.contains('remapJar') ? 'remapJar' : 'shadowJar'
+    def jarFile = tasks.named(releasedJar).flatMap { it.archiveFile }
+    dependsOn releasedJar
+    doLast {
+        def problems = []
+        new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
+            ['LICENSE.md', 'COPYING', 'LICENSE-markdown', 'MODIFICATIONS.md', 'NOTICE'].each {
+                if (zip.getEntry(it) == null) problems << "missing ${it}"
+            }
+        }
+        if (problems) throw new GradleException("verifyForkJar: ${problems.join('; ')}")
+        logger.lifecycle('Fork jar: license files present')
+    }
+}
+tasks.named('check') { dependsOn 'verifyForkJar' }
+
 tasks.named('compileJava') { dependsOn 'applyNeoForgePatches' }
 tasks.named('compileTestJava') { dependsOn 'applyNeoForgePatches' }
 tasks.named('processResources') { dependsOn 'checkNeoForgeOnly' }
