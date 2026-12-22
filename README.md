@@ -1,3 +1,44 @@
+# GuideME-Fabric
+
+> [!IMPORTANT]
+> Unofficial Fabric port of GuideME, not affiliated with AppliedEnergistics.
+> Please report problems of the Fabric version [here](https://github.com/0verEngineer/GuideME-Fabric/issues), not at
+> [GuideME](https://github.com/AppliedEnergistics/GuideME).
+
+GuideME-Fabric is [GuideME](https://github.com/AppliedEnergistics/GuideME), the guidebook library of
+[Applied Energistics 2](https://appliedenergistics.org), built for [Fabric](https://fabricmc.net). It compiles GuideME's
+own sources for Fabric (the Gradle subproject [`fabric/`](fabric/README.md)) and keeps GuideME's mod id `guideme`, its
+packages and its API: guides written for GuideME work on Fabric as they are, and a mod can use the same guide code on
+NeoForge and Fabric. GuideME's documentation at [guideme.appliedenergistics.org](https://guideme.appliedenergistics.org)
+applies; the differences to NeoForge are listed in [`fabric/README.md`](fabric/README.md).
+
+## Downloads
+
+The [releases](https://github.com/0verEngineer/GuideME-Fabric/releases) of this repository and CurseForge. Every release
+needs [Fabric API](https://modrinth.com/mod/fabric-api).
+
+| Minecraft | Branch                   |
+|-----------|--------------------------|
+| 1.21.1    | `release/fabric-1.21.1`  |
+| 1.21.11   | `release/fabric-1.21.11` |
+| 26.1.2    | `release/fabric-26.1`    |
+| 26.2      | `release/fabric-26.2`    |
+| 26.3      | `release/fabric-26.3`    |
+| 26.4.1    | `release/fabric-main`    |
+
+A release is tagged `fabric-v<GuideME version>+fabric.<n>`: the GuideME version it is built from, and the number of the
+Fabric build of that version. A mod can ship the jar nested in its own (jar-in-jar, Loom's `include`); with an official
+GuideME or another copy of GuideME-Fabric installed, Fabric Loader loads the newest `guideme`.
+
+## License
+
+Like GuideME: [LGPL v3](LICENSE.md) (which supplements the [GPL v3](COPYING)), the Markdown library under the
+[MIT license](markdown/LICENSE), the embedded libraries under their licenses ([NOTICE](src/main/resources/NOTICE)). What
+this fork changes is described in [MODIFICATIONS.md](MODIFICATIONS.md).
+
+---
+
+*The README of GuideME follows.*
 
 # Overview
 
