@@ -244,14 +244,24 @@ tasks.register('runFabricProductionServerSmoke', net.fabricmc.loom.task.prod.Ser
     }
 }
 
-// The jars of this fork's releases name the fork for issues and sources (upstream's fabric.mod.json names upstream)
-def forkRepository = 'https://github.com/0verEngineer/GuideME'
+// This fork releases the Fabric jar as GuideME-Fabric, an unofficial port: the mod id (guideme), the packages and the
+// API stay GuideME's, the name, the description and the contact links name the fork (upstream's fabric.mod.json names
+// upstream)
+def forkRepository = 'https://github.com/0verEngineer/GuideME-Fabric'
 tasks.named('processResources', ProcessResources) {
-    filesMatching('fabric.mod.json') {
-        filter { String line ->
-            line.replace('"https://github.com/AppliedEnergistics/GuideME/issues"', "\"${forkRepository}/issues\"")
-                    .replace('"https://github.com/AppliedEnergistics/GuideME"', "\"${forkRepository}\"")
-        }
+    def forkName = 'GuideME-Fabric'
+    def forkDescription = 'Unofficial Fabric port of GuideME, not affiliated with AppliedEnergistics. ' +
+            'GuideME offers the foundation for your mods or modpacks guidebook.'
+    def repository = forkRepository
+    inputs.property('forkMetadata', [forkName, forkDescription, repository])
+    doLast {
+        def modJson = new File(destinationDir, 'fabric.mod.json')
+        def metadata = new groovy.json.JsonSlurper().parse(modJson)
+        metadata.name = forkName
+        metadata.description = forkDescription
+        metadata.contributors = ['0verEngineer (Fabric port)']
+        metadata.contact = [homepage: repository, sources: repository, issues: "${repository}/issues".toString()]
+        modJson.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)) + '\n', 'UTF-8')
     }
 }
 
@@ -266,20 +276,27 @@ shadowJar {
 }
 tasks.register('verifyForkJar') {
     group = 'verification'
-    description = 'Checks the license files of the released jar'
+    description = 'Checks the license files and the GuideME-Fabric metadata of the released jar'
     // the released jar: remapJar on the branches that remap (1.21.x), shadowJar on the others
     def releasedJar = tasks.names.contains('remapJar') ? 'remapJar' : 'shadowJar'
     def jarFile = tasks.named(releasedJar).flatMap { it.archiveFile }
     dependsOn releasedJar
+    def repository = forkRepository
     doLast {
         def problems = []
         new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
             ['LICENSE.md', 'COPYING', 'LICENSE-markdown', 'MODIFICATIONS.md', 'NOTICE'].each {
                 if (zip.getEntry(it) == null) problems << "missing ${it}"
             }
+            def metadata = new groovy.json.JsonSlurper().parse(zip.getInputStream(zip.getEntry('fabric.mod.json')))
+            if (metadata.id != 'guideme') problems << "mod id ${metadata.id}, expected guideme"
+            if (metadata.name != 'GuideME-Fabric') problems << "name ${metadata.name}, expected GuideME-Fabric"
+            if (!metadata.description?.startsWith('Unofficial Fabric port of GuideME')) problems << 'description without the unofficial notice'
+            if (metadata.contact?.issues != "${repository}/issues".toString()) problems << "issues link ${metadata.contact?.issues}"
+            if (metadata.authors != ['shartte']) problems << "authors ${metadata.authors}, expected upstream's"
         }
         if (problems) throw new GradleException("verifyForkJar: ${problems.join('; ')}")
-        logger.lifecycle('Fork jar: license files present')
+        logger.lifecycle('Fork jar: license files and GuideME-Fabric metadata present')
     }
 }
 tasks.named('check') { dependsOn 'verifyForkJar' }
