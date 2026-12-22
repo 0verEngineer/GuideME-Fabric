@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GuideME (NeoForge)
+    url: https://github.com/AppliedEnergistics/GuideME/issues
+    about: Problems that also happen with GuideME on NeoForge belong to GuideME itself.
+  - name: GuideME documentation
+    url: https://guideme.appliedenergistics.org
+    about: How to write guides and use GuideME's API (applies to GuideME-Fabric too).
