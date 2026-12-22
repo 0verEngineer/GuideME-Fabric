@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in GuideME-Fabric does not work as it should (a crash, a guide page, a scene, a recipe).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! GuideME-Fabric is an unofficial Fabric port of GuideME, not affiliated with
+        AppliedEnergistics. If the problem also happens with GuideME on NeoForge, it is a GuideME problem: please report
+        it at https://github.com/AppliedEnergistics/GuideME/issues instead.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the guide of ...
+        2. Go to the page ...
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: GuideME-Fabric version
+      description: The version of the jar, or of the mod that ships it.
+      placeholder: e.g. 26.4.4-alpha.15+fabric.1
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft, Fabric Loader and Fabric API versions
+      placeholder: e.g. 1.21.1, Fabric Loader 0.16.14, Fabric API 0.116.4+1.21.1
+    validations:
+      required: true
+  - type: dropdown
+    id: neoforge
+    attributes:
+      label: Does it also happen with GuideME on NeoForge?
+      options:
+        - "No, only on Fabric"
+        - "Not tested"
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: The mods installed with it, or the modpack.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The crash report or `logs/latest.log` (drag the file in, or link a paste site).
+    validations:
+      required: false
