@@ -1,12 +1,18 @@
 name: 'Fabric release'
 
-# The Fabric build of this fork (fabric/), independent of the upstream workflows:
+# The Fabric build of this fork, GuideME-Fabric (fabric/), independent of the upstream workflows:
 # - a push to a release/fabric-* branch builds the Fabric jar, runs the unit tests and the server boot smoke and keeps
 #   the jar as a workflow artifact
-# - a tag fabric-v<upstream version>+fabric.<n> on such a branch also publishes a GitHub release with the jar and its
+# - a tag fabric-v<upstream release>+fabric.<n> on such a branch also publishes a GitHub release with the jar and its
 #   SHA-256 (the tag does not match upstream's v<version> tags, so upstream's version calculation is unaffected). The
-#   tagged commit must be on a release/fabric-* branch, and <upstream version> must be the upstream version of that
-#   commit (its last upstream release tag or the version the build computes)
+#   release branches are based on upstream releases (tags v<version>, e.g. v21.11.1-beta): <upstream release> must be
+#   the last upstream release tag of the tagged commit, and the tagged commit must be on a release/fabric-* branch.
+#   Like upstream's release of that version, the GitHub release is a pre-release or not (upstream's flag, or alpha and
+#   beta versions are pre-releases when upstream has no GitHub release of it)
+# - the same tag uploads the jar to CurseForge (job "curseforge", mc-publish) when the secret CURSEFORGE_TOKEN and the
+#   variable CURSEFORGE_PROJECT_ID are set, otherwise that job is skipped. The file is an alpha, beta or release file
+#   like upstream's version (21.11.1-beta: beta), unless the variable CURSEFORGE_VERSION_TYPE (alpha, beta or release)
+#   is set. A re-run uploads the file again (delete the older one on the project's Files page)
 # Third-party actions are pinned to commit SHAs.
 
 on:
@@ -90,8 +96,8 @@ jobs:
               echo "::error::The tag must be fabric-v<upstream version>+fabric.<n>, got ${GITHUB_REF#refs/tags/}"
               exit 1
             fi
-            if [ "${VERSION%%+*}" != "$UPSTREAM" ] && [ "${VERSION%%+*}" != "$LAST_RELEASE" ]; then
-              echo "::error::The tag names upstream version ${VERSION%%+*}, but the tagged commit is upstream $UPSTREAM (last upstream release: ${LAST_RELEASE:-none})"
+            if [ "${VERSION%%+*}" != "$LAST_RELEASE" ]; then
+              echo "::error::The tag names upstream release ${VERSION%%+*}, but the last upstream release of the tagged commit is ${LAST_RELEASE:-none}"
               exit 1
             fi
             if [ -z "$(git branch -r --contains "$GITHUB_SHA" --list 'origin/release/fabric-*')" ]; then
@@ -151,13 +157,119 @@ jobs:
           name: guideme-fabric-${{ needs.build.outputs.version }}
           path: dist
 
+      - name: Release notes
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          MINECRAFT: ${{ needs.build.outputs.minecraft }}
+        run: |
+          SHA256="$(cut -d' ' -f1 "dist/guideme-fabric-$VERSION.jar.sha256")"
+          {
+            echo "GuideME-Fabric $VERSION for Minecraft $MINECRAFT, built from GuideME ${VERSION%%+*}. Requires Fabric API."
+            echo
+            echo "Unofficial Fabric port of GuideME, not affiliated with AppliedEnergistics."
+            echo
+            echo "Sources: https://github.com/$GITHUB_REPOSITORY/tree/fabric-v$VERSION (commit ${GITHUB_SHA::12})."
+            echo "License: LGPL v3 like GuideME (LICENSE.md, COPYING and MODIFICATIONS.md in the jar)."
+            echo "SHA-256 of the jar: $SHA256"
+          } > release-notes.md
+          cat release-notes.md
+
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
           MINECRAFT: ${{ needs.build.outputs.minecraft }}
         run: |
+          # a pre-release like upstream's release of this version
+          BASE="${VERSION%%+*}"
+          PRERELEASE="$(gh api "repos/AppliedEnergistics/GuideME/releases/tags/v$BASE" --jq .prerelease 2>/dev/null || true)"
+          if [ "$PRERELEASE" != "true" ] && [ "$PRERELEASE" != "false" ]; then
+            case "$BASE" in
+              *-alpha*|*-beta*) PRERELEASE=true ;;
+              *) PRERELEASE=false ;;
+            esac
+            echo "::notice::No GitHub release of upstream v$BASE found: pre-release=$PRERELEASE from the version"
+          fi
+          echo "Pre-release: $PRERELEASE"
           gh release create "fabric-v$VERSION" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "GuideME $VERSION for Minecraft $MINECRAFT (Fabric)" \
-            --notes "GuideME for Fabric, built from ${GITHUB_SHA::12} of this fork (the Fabric port in fabric/). Not an official GuideME release; GuideME is LGPL-3.0, see LICENSE.md. Verify the jar with the .sha256 file."
+            --title "GuideME-Fabric $VERSION for Minecraft $MINECRAFT" \
+            --prerelease="$PRERELEASE" \
+            --notes-file release-notes.md
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-notes-${{ needs.build.outputs.version }}
+          path: release-notes.md
+          if-no-files-found: error
+
+      - name: CurseForge configured?
+        id: curseforge
+        env:
+          HAS_TOKEN: ${{ secrets.CURSEFORGE_TOKEN != '' }}
+          PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: |
+          if [ "$HAS_TOKEN" = "true" ] && [ -n "$PROJECT_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CurseForge upload skipped: the secret CURSEFORGE_TOKEN or the variable CURSEFORGE_PROJECT_ID is not set"
+          fi
+
+    outputs:
+      curseforge: ${{ steps.curseforge.outputs.enabled }}
+
+  # CurseForge: the jar of the GitHub release (no checkout, no Gradle); the token only in the with: of mc-publish
+  curseforge:
+    needs: [build, release]
+    if: needs.release.outputs.curseforge == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: guideme-fabric-${{ needs.build.outputs.version }}
+          path: dist
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-notes-${{ needs.build.outputs.version }}
+          path: notes
+
+      - name: Check the jar, choose the file type
+        id: file
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          VERSION_TYPE: ${{ vars.CURSEFORGE_VERSION_TYPE }}
+        run: |
+          (cd dist && sha256sum -c "guideme-fabric-$VERSION.jar.sha256")
+          if [ -z "$VERSION_TYPE" ]; then
+            case "${VERSION%%+*}" in
+              *-alpha*) VERSION_TYPE=alpha ;;
+              *-beta*) VERSION_TYPE=beta ;;
+              *) VERSION_TYPE=release ;;
+            esac
+          fi
+          case "$VERSION_TYPE" in
+            alpha|beta|release) ;;
+            *) echo "::error::CURSEFORGE_VERSION_TYPE must be alpha, beta or release, got '$VERSION_TYPE'"; exit 1 ;;
+          esac
+          echo "type=$VERSION_TYPE" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to CurseForge
+        # third-party action pinned to the commit of v3.3.2 (update the SHA by hand)
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-dependencies: |
+            fabric-api(required)
+          files: dist/guideme-fabric-${{ needs.build.outputs.version }}.jar
+          name: GuideME-Fabric ${{ needs.build.outputs.version }} for Minecraft ${{ needs.build.outputs.minecraft }}
+          version: ${{ needs.build.outputs.version }}
+          version-type: ${{ steps.file.outputs.type }}
+          changelog-file: notes/release-notes.md
+          loaders: fabric
+          game-versions: ${{ needs.build.outputs.minecraft }}
