@@ -1,3 +1,5 @@
+<img src="guideme-fabric-logo.png" alt="GuideME-Fabric logo" width="128" align="right">
+
 # GuideME-Fabric
 
 > [!IMPORTANT]
