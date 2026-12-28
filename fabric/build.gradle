@@ -267,12 +267,15 @@ tasks.named('processResources', ProcessResources) {
             'GuideME offers the foundation for your mods or modpacks guidebook.'
     def repository = forkRepository
     inputs.property('forkMetadata', [forkName, forkDescription, repository])
+    // the GuideME-Fabric logo (GuideME's logo with "FABRIC" on it) as the mod icon; GuideME's own logo stays in the jar
+    from(new File(repoRoot, 'guideme-fabric-logo.png'))
     doLast {
         def modJson = new File(destinationDir, 'fabric.mod.json')
         def metadata = new groovy.json.JsonSlurper().parse(modJson)
         metadata.name = forkName
         metadata.description = forkDescription
         metadata.contributors = ['0verEngineer (Fabric port)']
+        metadata.icon = 'guideme-fabric-logo.png'
         metadata.contact = [homepage: repository, sources: repository, issues: "${repository}/issues".toString()]
         modJson.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)) + '\n', 'UTF-8')
     }
@@ -307,6 +310,7 @@ tasks.register('verifyForkJar') {
             if (!metadata.description?.startsWith('Unofficial Fabric port of GuideME')) problems << 'description without the unofficial notice'
             if (metadata.contact?.issues != "${repository}/issues".toString()) problems << "issues link ${metadata.contact?.issues}"
             if (metadata.authors != ['shartte']) problems << "authors ${metadata.authors}, expected upstream's"
+            if (metadata.icon != 'guideme-fabric-logo.png' || zip.getEntry('guideme-fabric-logo.png') == null) problems << "icon ${metadata.icon}"
         }
         if (problems) throw new GradleException("verifyForkJar: ${problems.join('; ')}")
         logger.lifecycle('Fork jar: license files and GuideME-Fabric metadata present')
