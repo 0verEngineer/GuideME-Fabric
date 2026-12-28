@@ -9,7 +9,8 @@ Modified by 0verEngineer since 2026-12-19:
   for Fabric are built from copies with the patches in `fabric/patches` or replaced by the files in `fabric/src`
   (listed in `fabric/neoforge-only.txt`).
 - The build tooling (Gradle, its plugins) and the CI workflows of this repository.
-- The name, the description and the contact links in the Fabric jar's `fabric.mod.json`.
+- The name, the description, the contact links and the icon in the Fabric jar's `fabric.mod.json`. The icon
+  `guideme-fabric-logo.png` is GuideME's logo (the `logo.png` under `src/main/resources`) with "FABRIC" added.
 
 Every change is in the history of https://github.com/0verEngineer/GuideME-Fabric; the sources of a release are at its
 tag `fabric-v<version>`.
