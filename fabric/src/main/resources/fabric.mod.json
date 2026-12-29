@@ -25,6 +25,9 @@
     ],
     "client": [
       "guideme.internal.GuideMEClient"
+    ],
+    "modmenu": [
+      "guideme.fabric.compat.ModMenuIntegration"
     ]
   },
   "mixins": [
