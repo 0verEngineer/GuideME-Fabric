@@ -19,7 +19,7 @@ Upstream's CI builds it in a separate step that does not fail the workflow (`.gi
 | `neoforge-only.gradle` | Reads that list, checks it and applies the patches |
 | `patches/` | Small patches for upstream files with minor loader differences |
 | `src/main/java/guideme/internal/...` | Fabric versions of upstream classes (same class names: entry points, startup, fluids) |
-| `src/main/java/guideme/fabric/...` | Fabric-only glue: client config, client command, mixins, and the NeoForge methods on vanilla classes that the shared sources call (`extension/`) |
+| `src/main/java/guideme/fabric/...` | Fabric-only glue: client config and its screen (with the Mod Menu entrypoint), client command, mixins, and the NeoForge methods on vanilla classes that the shared sources call (`extension/`) |
 | `src/main/resources` | `fabric.mod.json`, the access widener (instead of the access transformer), mixin config |
 | `src/testmod/resources` | `fabric.mod.json` of the test mod (its guide comes from `../src/testmod`) |
 
@@ -91,7 +91,10 @@ gradlew -PenableFabric :fabric:build :fabric:runFabricGuide -PexactFabricVersion
   `RenderContext.renderFluid(FluidStack, ...)` does not exist; use `renderFluid(Fluid, ...)`.
 - The guide hotkey has no key conflict context (Fabric has none), so the controls screen may show a conflict with an
   in-game key bound to the same key.
-- The client config is `config/guideme.toml` with the same keys, but there is no config screen.
+- The client config is `config/guideme.toml` with the same keys. Its settings screen is Fabric's own
+  (`guideme.fabric.FabricConfigScreen`, the same settings and translations): NeoForge opens it from its mod list, on
+  Fabric it is opened from Mod Menu's mod list (configure button, through the optional `modmenu` entrypoint; Mod Menu is
+  only a compile-time dependency) or with `/guideme-config` in a world.
 - The click sound event is registered on both sides (Fabric syncs the sound event registry).
 - Data generation and the NeoForge test framework are not used; the generated resources are shared. The unit tests
   run in Fabric Loader (fabric-loader-junit); no upstream test of this version needs NeoForge's ephemeral test server,

@@ -45,4 +45,20 @@ rootProject.name = 'guideme'
 include 'markdown'
 if (enableFabric) {
     include 'fabric'
+    // Mod Menu, compile only: the Fabric build's config screen entrypoint (fabric/README.md)
+    dependencyResolutionManagement {
+        repositories {
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        name = 'TerraformersMC'
+                        url = 'https://maven.terraformersmc.com/releases/'
+                    }
+                }
+                filter {
+                    includeGroup 'com.terraformersmc'
+                }
+            }
+        }
+    }
 }
