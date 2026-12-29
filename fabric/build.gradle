@@ -99,6 +99,8 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.findProperty('fabric_minecraft_version') ?: minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Mod Menu's API for the "modmenu" entrypoint (guideme.fabric.compat.ModMenuIntegration); optional at runtime
+    compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
 
     // the same libraries as the NeoForge build, shaded and relocated into the jar
     shaded project(path: ':markdown', configuration: 'archives')
