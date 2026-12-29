@@ -252,6 +252,11 @@ public class GuideMEClient implements ClientModInitializer {
         }
     }
 
+    /** The client configuration (config/guideme.toml), shown by {@link guideme.fabric.FabricConfigScreen}. */
+    public FabricClientConfig getClientConfig() {
+        return clientConfig;
+    }
+
     public GuideSearch getSearch() {
         return search;
     }
