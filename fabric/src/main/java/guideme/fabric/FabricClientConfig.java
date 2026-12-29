@@ -90,6 +90,11 @@ public final class FabricClientConfig {
         }
     }
 
+    /** All values in the order of the file (the config screen shows them in this order). */
+    public List<BooleanValue> values() {
+        return List.copyOf(values);
+    }
+
     public void save() {
         Map<String, List<BooleanValue>> bySection = new LinkedHashMap<>();
         for (var value : values) {
@@ -125,6 +130,18 @@ public final class FabricClientConfig {
             this.key = key;
             this.value = defaultValue;
             this.comment = comment;
+        }
+
+        public String section() {
+            return section;
+        }
+
+        public String key() {
+            return key;
+        }
+
+        public String comment() {
+            return comment;
         }
 
         public boolean getAsBoolean() {
