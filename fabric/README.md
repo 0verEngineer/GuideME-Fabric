@@ -19,7 +19,7 @@ Upstream's CI builds it in a separate step that does not fail the workflow (`.gi
 | `neoforge-only.gradle` | Reads that list, checks it and applies the patches |
 | `patches/` | Small patches for upstream files with minor loader differences |
 | `src/main/java/guideme/internal/...` | Fabric versions of upstream classes (same class names: entry points, startup, fluids) |
-| `src/main/java/guideme/fabric/...` | Fabric-only glue: client config, client command, guide item model, mixins |
+| `src/main/java/guideme/fabric/...` | Fabric-only glue: client config and its screen (with the Mod Menu entrypoint), client command, guide item model, mixins |
 | `src/main/resources` | `fabric.mod.json`, the access widener (instead of the access transformer), mixin config |
 | `src/testmod/resources` | `fabric.mod.json` of the test mod (its guide comes from `../src/testmod`) |
 | `src/test/java` | Fabric counterpart of the NeoForge test fixtures |
@@ -84,7 +84,10 @@ gradlew -PenableFabric :fabric:build :fabric:runFabricGuide -PexactFabricVersion
   in-game key bound to the same key. Vanilla 1.21.1 keeps one key mapping per key for in-game input, so the guide
   hotkey is kept out of it (`KeyMappingMixin`) and does not take the key from another mod's in-game key mapping;
   GuideME reads the key itself.
-- The client config is `config/guideme.toml` with the same keys, but there is no config screen.
+- The client config is `config/guideme.toml` with the same keys. Its settings screen is Fabric's own
+  (`guideme.fabric.FabricConfigScreen`, the same settings and translations): NeoForge opens it from its mod list, on
+  Fabric it is opened from Mod Menu's mod list (configure button, through the optional `modmenu` entrypoint; Mod Menu is
+  only a compile-time dependency) or with `/guideme-config` in a world.
 - Before entering a world, GuideME loads the data packs itself to show recipes; the mods' data packs come from Fabric
   API's mod pack source (Fabric API has no public API for it).
 - The click sound event is registered on both sides (Fabric syncs the sound event registry).

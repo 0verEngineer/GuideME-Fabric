@@ -15,7 +15,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 /**
  * The client command /guidemec on Fabric. Same tree as {@code guideme.internal.command.GuideClientCommand}, which is
  * written against the command source of NeoForge's client commands (CommandSourceStack), while Fabric's client commands
- * use {@link FabricClientCommandSource}.
+ * use {@link FabricClientCommandSource}. Fabric adds {@code /guideme-config} ({@link FabricConfigScreen}).
  */
 public final class FabricGuideClientCommand {
     private FabricGuideClientCommand() {
@@ -57,5 +57,14 @@ public final class FabricGuideClientCommand {
                         ));
 
         dispatcher.register(rootCommand);
+
+        // Fabric only: /guideme-config opens GuideME's settings (NeoForge has them in its mod list, Fabric only with
+        // Mod Menu). Its own command: "config" under /guidemec would be ambiguous with a guide id. Opened after the
+        // command, when the chat screen has closed itself
+        dispatcher.register(literal("guideme-config").executes(context -> {
+            var client = context.getSource().getClient();
+            client.tell(() -> client.setScreen(new FabricConfigScreen(null)));
+            return 0;
+        }));
     }
 }
