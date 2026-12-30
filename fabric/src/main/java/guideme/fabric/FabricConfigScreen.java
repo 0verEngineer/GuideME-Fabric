@@ -17,8 +17,8 @@ import org.jetbrains.annotations.Nullable;
  * GuideME's settings on Fabric: the values of config/guideme.toml as on/off buttons, grouped by the sections of the
  * file. NeoForge generates such a screen from the config spec (its mod list's "Config" button); Fabric has none, so
  * this screen is opened from Mod Menu's mod list ({@link guideme.fabric.compat.ModMenuIntegration}) or with
- * {@code /guideme-config}. It uses the translations of NeoForge's screen (guideme.configuration.*). A change applies
- * at once, like on NeoForge; the file is written when the screen is closed.
+ * {@code /guideme-config}. It uses the translations of NeoForge's screen (guideme.configuration.*). A change applies at
+ * once, like on NeoForge; the file is written when the screen is closed.
  */
 public final class FabricConfigScreen extends Screen {
     private static final int BUTTON_WIDTH = 250;
